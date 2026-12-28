@@ -1,0 +1,31 @@
+# n8n on your own computer: free, and no account online. Setup guide: docs/setup.md
+#
+#   npm run n8n:start    start it, then open http://localhost:5678
+#   npm run n8n:import   load the three workflows
+#   npm run n8n:stop     stop it (your workflows and keys stay)
+
+name: adtsek-shellkit
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.48.7
+    ports:
+      # Only this computer can open it. Is 5678 taken? Put N8N_PORT=5680 in .env.
+      - '127.0.0.1:${N8N_PORT:-5678}:5678'
+    environment:
+      # "Every day at 8:00" means 8:00 in the TIME_ZONE from .env.
+      GENERIC_TIMEZONE: ${TIME_ZONE:-America/New_York}
+      TZ: ${TIME_ZONE:-America/New_York}
+      # This n8n uses http, on your computer only. Behind https, remove this line.
+      N8N_SECURE_COOKIE: 'false'
+      N8N_DIAGNOSTICS_ENABLED: 'false'
+    extra_hosts:
+      # n8n runs in its own box. It reaches the app on your computer as host.docker.internal.
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./workflows:/workflows:ro
+
+volumes:
+  # Your workflows and keys (encrypted). "docker compose down -v" would delete them.
+  n8n_data:

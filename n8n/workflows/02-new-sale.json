@@ -1,0 +1,205 @@
+{
+  "name": "AdTsek 02 New sale",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "adtsek-new-sale",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ad7e0002-0000-4000-8000-000000000001",
+      "name": "When there is a sale",
+      "webhookId": "ad7e0002-0000-4000-8000-000000000001",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "AdTsek secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ad-reports",
+          "mode": "name"
+        },
+        "text": "={{ $json.body.slack }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        256,
+        -96
+      ],
+      "id": "ad7e0002-0000-4000-8000-000000000002",
+      "name": "Post to Slack",
+      "webhookId": "ad7e0002-0000-4000-8000-000000000002",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "slackApi": {
+          "id": null,
+          "name": "AdTsek Slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ad7e0002-0000-4000-8000-000000000093",
+              "leftValue": "={{ $json.body.email?.to ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        256,
+        112
+      ],
+      "id": "ad7e0002-0000-4000-8000-000000000003",
+      "name": "Email address set?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $workflow.id }}-{{ $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "from",
+              "value": "={{ $json.body.email.from }}"
+            },
+            {
+              "name": "to",
+              "value": "={{ $json.body.email.to }}"
+            },
+            {
+              "name": "subject",
+              "value": "={{ $json.body.email.subject }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.body.email.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        512,
+        96
+      ],
+      "id": "ad7e0002-0000-4000-8000-000000000004",
+      "name": "Send email",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "AdTsek Resend"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## New sale\nThe app sends the text here after it has saved the payment.\nn8n answers right away, then delivers it.",
+        "height": 112,
+        "width": 560,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -272
+      ],
+      "id": "ad7e0002-0000-4000-8000-000000000005",
+      "name": "Note 5"
+    }
+  ],
+  "connections": {
+    "When there is a sale": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email address set?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email address set?": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "AdTsekKitError03"
+  },
+  "pinData": {},
+  "active": false,
+  "id": "AdTsekKitSale002",
+  "tags": []
+}

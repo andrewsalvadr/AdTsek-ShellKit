@@ -1,0 +1,295 @@
+{
+  "name": "AdTsek 01 Daily report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        -96
+      ],
+      "id": "ad7e0001-0000-4000-8000-000000000001",
+      "name": "Every day at 8:00"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        96
+      ],
+      "id": "ad7e0001-0000-4000-8000-000000000002",
+      "name": "Run now"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3300/spend/sync",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        256,
+        0
+      ],
+      "id": "ad7e0001-0000-4000-8000-000000000003",
+      "name": "Copy the ad spend",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "AdTsek secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:3300/report?days=7",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        512,
+        0
+      ],
+      "id": "ad7e0001-0000-4000-8000-000000000004",
+      "name": "Get the report",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "AdTsek secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#ad-reports",
+          "mode": "name"
+        },
+        "text": "={{ $json.slack }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        768,
+        -96
+      ],
+      "id": "ad7e0001-0000-4000-8000-000000000005",
+      "name": "Post to Slack",
+      "webhookId": "ad7e0001-0000-4000-8000-000000000005",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "slackApi": {
+          "id": null,
+          "name": "AdTsek Slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ad7e0001-0000-4000-8000-000000000096",
+              "leftValue": "={{ $json.email?.to ?? '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        768,
+        112
+      ],
+      "id": "ad7e0001-0000-4000-8000-000000000006",
+      "name": "Email address set?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.resend.com/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $workflow.id }}-{{ $execution.id }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "from",
+              "value": "={{ $json.email.from }}"
+            },
+            {
+              "name": "to",
+              "value": "={{ $json.email.to }}"
+            },
+            {
+              "name": "subject",
+              "value": "={{ $json.email.subject }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.email.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        96
+      ],
+      "id": "ad7e0001-0000-4000-8000-000000000007",
+      "name": "Send email",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": null,
+          "name": "AdTsek Resend"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Daily report\nn8n keeps the time and delivers the messages.\nThe app does the math and writes the text.",
+        "height": 112,
+        "width": 560,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -272
+      ],
+      "id": "ad7e0001-0000-4000-8000-000000000008",
+      "name": "Note 8"
+    }
+  ],
+  "connections": {
+    "Every day at 8:00": {
+      "main": [
+        [
+          {
+            "node": "Copy the ad spend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Copy the ad spend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy the ad spend": {
+      "main": [
+        [
+          {
+            "node": "Get the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the report": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email address set?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email address set?": {
+      "main": [
+        [
+          {
+            "node": "Send email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "AdTsekKitError03"
+  },
+  "pinData": {},
+  "active": false,
+  "id": "AdTsekKitDaily01",
+  "tags": []
+}

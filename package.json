@@ -1,0 +1,29 @@
+{
+  "name": "adtsek-shellkit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A small starter that connects ad clicks to payments, with Supabase, n8n, Slack and email.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --env-file=.env src/server.ts",
+    "example": "node examples/quick-start.ts",
+    "n8n:start": "docker compose --env-file .env -f n8n/docker-compose.yml up -d",
+    "n8n:import": "docker compose --env-file .env -f n8n/docker-compose.yml exec n8n n8n import:workflow --separate --input=/workflows",
+    "n8n:stop": "docker compose --env-file .env -f n8n/docker-compose.yml stop",
+    "typecheck": "tsc",
+    "test": "node --test \"tests/*.test.ts\"",
+    "verify": "npm run typecheck && npm test && npm run example"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
+  }
+}
